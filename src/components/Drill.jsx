@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { LETTERS } from '../lib/banks.js'
 import { nextQuestion, progress, submitAnswer } from '../lib/drill.js'
+import { findChapterFor } from '../notes/index.js'
+import { Chapter } from './Notes.jsx'
 
 const RESULT_TEXT = {
   mastered: { title: '答對了！', note: '這題已掌握，不會再出現。' },
@@ -10,12 +12,16 @@ const RESULT_TEXT = {
 
 export default function Drill({ session, setSession, onFinish }) {
   const [picked, setPicked] = useState(null) // 顯示位置（0 = 第一個選項）
+  const [noteOpen, setNoteOpen] = useState(false)
   const { current, answered } = session
   const q = current ? session.byId[current.uid] : null
   const { total, mastered, remaining } = progress(session)
 
   // 換題時清掉選擇
-  useEffect(() => setPicked(null), [current])
+  useEffect(() => {
+    setPicked(null)
+    setNoteOpen(false)
+  }, [current])
 
   // 全部掌握 → 結算
   useEffect(() => {
@@ -37,6 +43,10 @@ export default function Drill({ session, setSession, onFinish }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (!q) return
       const key = e.key.toLowerCase()
+      if (noteOpen) {
+        if (key === 'escape') setNoteOpen(false)
+        return
+      }
       if (answered) {
         if (key === 'enter' || key === 'n' || key === ' ') {
           e.preventDefault()
@@ -67,6 +77,7 @@ export default function Drill({ session, setSession, onFinish }) {
     .filter((p) => p >= 0)
   const chosenPos = answered ? current.order.indexOf(answered.chosen) : picked
   const result = answered && RESULT_TEXT[answered.result]
+  const note = findChapterFor(q.subject, q.domain)
 
   return (
     <div className="drill">
@@ -149,6 +160,11 @@ export default function Drill({ session, setSession, onFinish }) {
                 {q.topic && <span className="tag topic">{q.topic}</span>}
               </div>
               {q.explanation ? <p>{q.explanation}</p> : <p className="muted">這題還沒有詳解。</p>}
+              {note && (
+                <button className="link-btn note-link" onClick={() => setNoteOpen(true)}>
+                  📖 讀本：{note.chapter.title}
+                </button>
+              )}
             </div>
             <div className="actions">
               <button className="primary" onClick={next} autoFocus>
@@ -158,6 +174,20 @@ export default function Drill({ session, setSession, onFinish }) {
           </div>
         )}
       </article>
+
+      {noteOpen && note && (
+        <div className="modal-backdrop" onClick={() => setNoteOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <div className="modal-head">
+              <span className="muted">{note.subject.subject}</span>
+              <button className="ghost" onClick={() => setNoteOpen(false)}>
+                關閉 <kbd>Esc</kbd>
+              </button>
+            </div>
+            <Chapter subjectSlug={note.subject.slug} chapterSlug={note.chapter.slug} compact />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
