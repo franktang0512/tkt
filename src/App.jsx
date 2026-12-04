@@ -5,6 +5,7 @@ import Setup from './components/Setup.jsx'
 import Drill from './components/Drill.jsx'
 import Summary from './components/Summary.jsx'
 import { Chapter, NotesIndex } from './components/Notes.jsx'
+import { PRACTICE_LIMIT } from './notes/index.js'
 
 // 網址 hash：#/ = 刷題，#/notes = 讀本目錄，#/notes/<科目>/<章節> = 某一章
 function parseHash() {
@@ -28,18 +29,15 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  // 每個「科目｜領域」有幾題
+  // 每個領域有幾題。不分科目：舊制考卷常跨科出題（例如「教育原理與制度」也考教育心理學）
   const domainCounts = useMemo(() => {
     const m = new Map()
     for (const b of banks) {
-      for (const q of b.questions) {
-        const key = `${q.subject}｜${q.domain}`
-        m.set(key, (m.get(key) || 0) + 1)
-      }
+      for (const q of b.questions) m.set(q.domain, (m.get(q.domain) || 0) + 1)
     }
     return m
   }, [banks])
-  const countFor = (subject, domain) => domainCounts.get(`${subject}｜${domain}`) || 0
+  const countFor = (_subject, domain) => domainCounts.get(domain) || 0
 
   function start(questions, settings) {
     setSession(createSession(questions, settings))
@@ -51,9 +49,9 @@ export default function App() {
     start(questions, session.settings)
   }
 
-  function practiceDomain(subject, domain) {
-    const questions = banks.flatMap((b) => b.questions).filter((q) => q.subject === subject && q.domain === domain)
-    start(questions, { shuffleQuestions: true, shuffleOptions: true, limit: 0 })
+  function practiceDomain(_subject, domain) {
+    const questions = banks.flatMap((b) => b.questions).filter((q) => q.domain === domain)
+    start(questions, { shuffleQuestions: true, shuffleOptions: true, limit: PRACTICE_LIMIT })
   }
 
   function addImported(bank) {

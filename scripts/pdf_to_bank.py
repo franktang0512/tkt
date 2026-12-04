@@ -22,7 +22,11 @@ import pdfplumber
 CJK = r"[⺀-鿿　-〿＀-￯]"
 NOISE = re.compile(r"^(\d+|[▽△]|試題至此為止)$")
 SUBITEM = re.compile(r"^[甲乙丙丁戊己]、")
-PASSAGE_HEAD = re.compile(r"^閱讀下文後，回答\s*(\d+)\s*[-－~～]\s*(\d+)\s*題")
+# 新制「閱讀下文後，回答 21-23 題」；舊制「27-28 為題組」
+PASSAGE_HEAD = re.compile(r"^(?:閱讀下文後，回答\s*)?(\d+)\s*[-－~～]\s*(\d+)\s*(?:題|為題組)")
+# 新制「第壹部分、選擇題（占 50 分）」；舊制「一、選擇題每題 2 分……」
+SECTION_START = re.compile(r"^(第壹部分、|[一壹]、)?\s*選擇題")
+SECTION_END = re.compile(r"^((第[貳參]部分、|[二三貳參]、)\s*(非選擇題|綜合題|寫作|問答題|簡答題|作文)|(非選擇題|綜合題|寫作|問答題)\s*[（(])")
 OPTION_MARK = re.compile(r"\(([A-E])([「『“]?)\)")  # PDF 偶爾把引號排進括號裡，如 (C「)
 
 
@@ -77,10 +81,10 @@ def parse_answers(path):
 
 def parse_questions(path):
     lines = read_lines(path)
-    start = next(i for i, (t, _) in enumerate(lines) if t.startswith("選擇題（占") or t.startswith("選擇題(占"))
+    start = next(i for i, (t, _) in enumerate(lines) if SECTION_START.match(t))
     body = []
     for t, ind in lines[start + 1:]:
-        if re.match(r"^(非選擇題|綜合題|寫作)\s*[（(]", t):
+        if SECTION_END.match(t):
             break
         body.append((t, ind))
 
@@ -98,11 +102,11 @@ def parse_questions(path):
             collecting = cur_passage
             cur = None
             continue
-        m = re.match(rf"^{expect}\.(.*)", t)
+        m = re.match(rf"^{expect}([「『]?)\.(.*)", t)  # PDF 偶爾把引號排在句點前，如「13「. 選擇複句」
         if m:
             if expect > passage_end:
                 cur_passage = None
-            cur = {"no": expect, "passage": cur_passage, "lines": [m.group(1)]}
+            cur = {"no": expect, "passage": cur_passage, "lines": [m.group(1) + m.group(2)]}
             questions.append(cur)
             collecting = None
             expect += 1

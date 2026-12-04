@@ -72,8 +72,17 @@ export function getChapter(subjectSlug, chapterSlug) {
 }
 
 /** 依題目的科目與領域找到對應章節（找不到回傳 null） */
+/** 從讀本按「練習這章的題目」時，一輪抽幾題 */
+export const PRACTICE_LIMIT = 20
+
 export function findChapterFor(subjectName, domain) {
   const subject = SUBJECTS.find((s) => s.subject === subjectName)
   const chapter = subject?.chapters.find((c) => c.domain === domain)
-  return chapter ? getChapter(subject.slug, chapter.slug) : null
+  if (chapter) return getChapter(subject.slug, chapter.slug)
+  // 舊制考卷會跨科出題，找不到就到其他科目找同名領域
+  for (const s of SUBJECTS) {
+    const c = s.chapters.find((c) => c.domain === domain)
+    if (c) return getChapter(s.slug, c.slug)
+  }
+  return null
 }

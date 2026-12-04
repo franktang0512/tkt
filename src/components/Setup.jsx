@@ -13,7 +13,7 @@ export default function Setup({ banks, onImport, onRemoveImported, onStart }) {
   const [excludedDomains, setExcludedDomains] = useState(() => new Set())
   const [shuffleQuestions, setShuffleQuestions] = useState(true)
   const [shuffleOptions, setShuffleOptions] = useState(true)
-  const [limit, setLimit] = useState(0)
+  const [limit, setLimit] = useState(20)
   const [messages, setMessages] = useState([])
   const fileRef = useRef(null)
 
@@ -34,7 +34,7 @@ export default function Setup({ banks, onImport, onRemoveImported, onStart }) {
     const m = new Map()
     for (const b of chosenBanks) {
       for (const q of b.questions) {
-        const key = `${q.subject}｜${q.domain}`
+        const key = q.domain
         if (!m.has(key)) m.set(key, { key, subject: q.subject, domain: q.domain, count: 0 })
         m.get(key).count++
       }
@@ -44,7 +44,7 @@ export default function Setup({ banks, onImport, onRemoveImported, onStart }) {
 
   const questions = chosenBanks
     .flatMap((b) => b.questions)
-    .filter((q) => !excludedDomains.has(`${q.subject}｜${q.domain}`))
+    .filter((q) => !excludedDomains.has(q.domain))
 
   function toggle(setter, key) {
     setter((prev) => {

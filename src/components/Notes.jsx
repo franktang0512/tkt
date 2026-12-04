@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { marked } from 'marked'
-import { SUBJECTS, getChapter } from '../notes/index.js'
+import { PRACTICE_LIMIT, SUBJECTS, getChapter } from '../notes/index.js'
 
 /** 讀本首頁：科目與章節目錄 */
 export function NotesIndex({ countFor }) {
@@ -70,7 +70,7 @@ export function Chapter({ subjectSlug, chapterSlug, countFor, onPractice, compac
           <div className="chapter-practice">
             {count > 0 ? (
               <button className="primary" onClick={() => onPractice(subject.subject, chapter.domain)}>
-                練習這章的題目（{count} 題）
+                練習這章的題目（{count > PRACTICE_LIMIT ? `從 ${count} 題隨機抽 ${PRACTICE_LIMIT} 題` : `${count} 題`}）
               </button>
             ) : (
               <span className="muted">題庫裡還沒有這章的選擇題。</span>
